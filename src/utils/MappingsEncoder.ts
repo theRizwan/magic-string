@@ -1,4 +1,5 @@
-// segments produced by Mappings always carry source info, unlike the wider SourceMapSegment
+import type { SourceMapSegment } from '../SourceMap.ts'
+
 export type FullSegment = [number, number, number, number] | [number, number, number, number, number]
 
 // max decoded segments buffered before the encoder drains them into the VLQ string
@@ -126,6 +127,10 @@ export class MappingsEncoder {
     this.needsComma = true
     pos = writeVlq(buf, pos, genColumn - this.prevGenColumn)
     this.prevGenColumn = genColumn
+    if (sourceIndex === -1) {
+      this.pos = pos
+      return
+    }
     if (sourceIndex === this.prevSourceIndex) {
       buf[pos++] = CHAR_A
     }
@@ -196,7 +201,7 @@ export class MappingsEncoder {
     this.drain(segments)
   }
 
-  finish(segments?: FullSegment[]): string {
+  finish(segments?: SourceMapSegment[]): string {
     if (this.lines.length > 0 || (segments !== undefined && segments.length > 0))
       this.drain(segments ?? null)
     this.flush()
@@ -205,7 +210,7 @@ export class MappingsEncoder {
     return this.out
   }
 
-  private drain(trailing: FullSegment[] | null): void {
+  private drain(trailing: SourceMapSegment[] | null): void {
     const lines = this.lines
     const lineCount = lines.length
 
@@ -218,6 +223,10 @@ export class MappingsEncoder {
 
       for (let i = 0; i < line.length; i++) {
         const segment = line[i]
+        if (segment.length === 1) {
+          this.writeSegment(segment[0], -1, 0, 0, -1)
+          continue
+        }
         this.writeSegment(
           segment[0],
           segment[1],

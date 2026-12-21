@@ -305,6 +305,56 @@ describe('bundle', () => {
       assert.equal(loc.source, 'three.js')
     })
 
+    it('stops a mapping before unnamed sources on the same line', () => {
+      const b = new Bundle({ separator: '' })
+        .addSource(new MagicString('let n = 1;', { filename: 'a.js' }))
+        .append('report(n);')
+        .addSource(new MagicString('done();', { filename: 'b.js' }))
+
+      const hiresModes = [
+        false,
+        true,
+        'boundary',
+        'experimental-range',
+      ] as const
+
+      for (const hires of hiresModes) {
+        const map = b.generateMap({ hires })
+        const decoded = b.generateDecodedMap({ hires })
+        assert.equal(map.mappings, encode(decoded.mappings))
+        if (hires === 'experimental-range') {
+          assert.deepEqual(decoded.rangeMappings, [
+            [0, 3],
+          ])
+          assert.equal(map.rangeMappings, 'AD')
+        }
+        const smc = new SourceMapConsumer(map as unknown as RawSourceMap)
+        assert.equal(smc.originalPositionFor({ line: 1, column: 9 }).source, 'a.js')
+        assert.equal(smc.originalPositionFor({ line: 1, column: 10 }).source, null)
+        assert.equal(smc.originalPositionFor({ line: 1, column: 16 }).source, null)
+        assert.equal(smc.originalPositionFor({ line: 1, column: 20 }).source, 'b.js')
+      }
+    })
+
+    it('uses one unmapped segment per gap and none for empty sources or line breaks', () => {
+      const b = new Bundle({ separator: '' })
+        .addSource(new MagicString('a', { filename: 'a.js' }))
+        .append('')
+        .append('x')
+        .append('y')
+        .addSource(new MagicString('b', { filename: 'b.js' }))
+        .append('\r\n')
+
+      assert.deepEqual(b.generateDecodedMap().mappings, [
+        [
+          [0, 0, 0, 0],
+          [1],
+          [3, 1, 0, 0],
+        ],
+        [],
+      ])
+    })
+
     it('should generate x_google_ignoreList correctly', () => {
       const b = new Bundle()
 

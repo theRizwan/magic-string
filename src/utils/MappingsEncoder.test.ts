@@ -25,6 +25,15 @@ describe('mappingsEncoder', () => {
     ]), 'AAAA,CAAC,CAAC')
   })
 
+  it('preserves source and name deltas across an unmapped segment', () => {
+    const encoder = new MappingsEncoder()
+    assert.equal(encoder.finish([
+      [0, 2, 4, 8, 1],
+      [3],
+      [6, 2, 4, 8, 1],
+    ]), 'AEIQC,G,GAAAA')
+  })
+
   it('encodes negative deltas', () => {
     const encoder = new MappingsEncoder()
     assert.equal(encoder.finish([

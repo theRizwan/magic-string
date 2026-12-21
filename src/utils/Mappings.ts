@@ -1,9 +1,9 @@
 import type { BitSet } from '../BitSet.ts'
 import type { Chunk } from '../Chunk.ts'
 import type { MagicString } from '../MagicString.ts'
-import type { SourceMapOptions, SourceMapRangeMappings } from '../SourceMap.ts'
+import type { SourceMapOptions, SourceMapRangeMappings, SourceMapSegment } from '../SourceMap.ts'
 import type { SourceLocation } from './getLocator.ts'
-import type { FullSegment, MappingsEncoder } from './MappingsEncoder.ts'
+import type { MappingsEncoder } from './MappingsEncoder.ts'
 import { LINE_TERMINATOR } from './getLocator.ts'
 
 const LF = 10
@@ -51,14 +51,16 @@ export class Mappings {
   declare hires: SourceMapOptions['hires']
   declare generatedCodeLine: number
   declare generatedCodeColumn: number
-  declare raw: FullSegment[][]
-  declare rawSegments: FullSegment[]
+  declare raw: SourceMapSegment[][]
+  declare rawSegments: SourceMapSegment[]
   declare rawRangeMappings: SourceMapRangeMappings | undefined
   declare rawRangeMappingsIndices: number[]
   declare encoder: MappingsEncoder | null
   // number of segments emitted on the current generated line, needed for
   // experimental-range indices when streaming directly to an encoder
   declare private lineSegmentCount: number
+  // Segment count just after the last one-field segment on this line.
+  declare private lastUnmappedCount: number
   // whether the generated code so far ends with a CR, so a leading LF of the
   // next piece completes that CRLF instead of starting another line
   declare afterCR: boolean
@@ -77,6 +79,7 @@ export class Mappings {
       : undefined
     this.encoder = encoder
     this.lineSegmentCount = 0
+    this.lastUnmappedCount = 0
     this.afterCR = false
   }
 
@@ -95,6 +98,9 @@ export class Mappings {
     const encoder = this.encoder
     if (encoder !== null) {
       encoder.writeSegment(genColumn, sourceIndex, sourceLine, sourceColumn, nameIndex)
+    }
+    else if (sourceIndex === -1) {
+      this.rawSegments.push([genColumn])
     }
     else if (nameIndex >= 0) {
       this.rawSegments.push([
@@ -127,6 +133,7 @@ export class Mappings {
     }
     this.generatedCodeColumn = 0
     this.lineSegmentCount = 0
+    this.lastUnmappedCount = 0
     if (this.rawRangeMappings)
       this.rawRangeMappings[this.generatedCodeLine] = this.rawRangeMappingsIndices = []
   }
@@ -134,8 +141,8 @@ export class Mappings {
   /**
    * Emits the mappings for one MagicString: its intro, every chunk (with the
    * chunk's own intro/outro) and its outro. `sourceIndex === -1` means the
-   * string has no source of its own, so its content only advances the
-   * generated position without mapping anything.
+   * string has no source of its own, so stop any preceding mapping before
+   * advancing through its content.
    */
   addMagicString(magicString: MagicString, sourceIndex: number, nameIndex: Map<string, number>): void {
     const { original } = magicString
@@ -143,14 +150,14 @@ export class Mappings {
     const loc: SourceLocation = { line: 0, column: 0 }
 
     if (magicString.intro)
-      this.advance(magicString.intro)
+      this.advance(magicString.intro, sourceIndex === -1)
 
     for (let chunk: Chunk | null = magicString._ensureChunks(); chunk; chunk = chunk.next) {
       if (chunk.intro.length)
-        this.advance(chunk.intro)
+        this.advance(chunk.intro, sourceIndex === -1)
 
       if (sourceIndex === -1) {
-        this.advance(chunk.content)
+        this.advance(chunk.content, true)
       }
       else if (chunk.edited) {
         const name = chunk.storeName
@@ -163,11 +170,11 @@ export class Mappings {
       }
 
       if (chunk.outro.length)
-        this.advance(chunk.outro)
+        this.advance(chunk.outro, sourceIndex === -1)
     }
 
     if (magicString.outro)
-      this.advance(magicString.outro)
+      this.advance(magicString.outro, sourceIndex === -1)
   }
 
   addEdit(sourceIndex: number, content: string, loc: SourceLocation, nameIndex: number): void {
@@ -406,9 +413,16 @@ export class Mappings {
       this.afterCR = original.charCodeAt(end - 1) === CR
   }
 
-  advance(str: string): void {
+  advance(str: string, unmapped = false): void {
     if (!str)
       return
+
+    // A lookup otherwise falls back to the last mapped column on this line.
+    // Empty pieces and line breaks need no boundary, nor do consecutive gaps.
+    if (unmapped && this.lineSegmentCount > this.lastUnmappedCount && !/^[\r\n\u2028\u2029]/.test(str)) {
+      this.emitSegment(this.generatedCodeColumn, -1, 0, 0, -1)
+      this.lastUnmappedCount = this.lineSegmentCount
+    }
 
     let lineStart = this.completesCRLF(str.charCodeAt(0))
       ? 1
