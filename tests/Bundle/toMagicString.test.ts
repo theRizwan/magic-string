@@ -217,6 +217,15 @@ describe('bundle', () => {
       assert.strictEqual(flat2.toString(), 'fo!')
     })
 
+    it('skips replace matches inside overwritten content after flattening', () => {
+      const a = new MagicString('abc').overwrite(0, 3, 'xyz')
+      const b = new Bundle({ separator: '' })
+      b.addSource(a)
+      b.addSource(new MagicString('abc'))
+
+      assert.strictEqual(b.toMagicString().replaceAll('b', 'Q').toString(), 'xyzaQc')
+    })
+
     it('keeps move() cycle-safety after flattening a moved source', () => {
       const a = new MagicString('abcdefgh')
       a.move(0, 2, 8) // reorders the chunk list to 'cdefghab'

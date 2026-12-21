@@ -402,6 +402,50 @@ describe('magicString', () => {
       assert.strictEqual(create().update(1, 3, '').replace('abc', 'P').toString(), 'Q')
     })
 
+    it('skips a match inside overwritten content and replaces a later one', () => {
+      // the first `b` was overwritten with `xyz`, so it is no longer in the
+      // output; the second one is still there
+      const s = new MagicString('abcabc').overwrite(0, 3, 'xyz')
+      assert.strictEqual(s.replace('b', 'Q').toString(), 'xyzaQc')
+
+      const t = new MagicString('abcabc').overwrite(0, 3, 'xyz')
+      assert.strictEqual(t.replace(/b/, 'Q').toString(), 'xyzaQc')
+    })
+
+    it('skips a match that starts or ends inside overwritten content', () => {
+      const ends = new MagicString('abcdabcd').overwrite(2, 4, 'XY')
+      assert.strictEqual(ends.replace('bc', 'Q').toString(), 'abXYaQd')
+
+      const starts = new MagicString('abcdabcd').overwrite(0, 2, 'XY')
+      assert.strictEqual(starts.replace('bc', 'Q').toString(), 'XYcdaQd')
+
+      // matches ending inside a multi-chunk overwrite are skipped regardless of splits
+      const splitAtEnd = new MagicString('abcdabcd').appendLeft(2, '').overwrite(0, 4, 'XY')
+      assert.strictEqual(splitAtEnd.replace('ab', 'Q').toString(), 'XYQcd')
+
+      const splitInside = new MagicString('abcdabcd').appendLeft(1, '').overwrite(0, 4, 'XY')
+      assert.strictEqual(splitInside.replace('ab', 'Q').toString(), 'XYQcd')
+    })
+
+    it('skips an empty match inside overwritten content', () => {
+      const s = new MagicString('abc').overwrite(0, 3, 'xyz')
+      assert.strictEqual(s.replace(/(?=b)/, 'Q').toString(), 'xyz')
+
+      // an empty match on an internal boundary of a multi-chunk overwrite is skipped too
+      const split = new MagicString('abcd').appendLeft(2, '').overwrite(0, 4, 'XY')
+      assert.strictEqual(split.replace(/(?=c)/, 'Q').toString(), 'XY')
+      assert.strictEqual(split.clone().replaceAll('', 'Q').toString(), 'QXYQ')
+
+      // the boundary between a multi-chunk overwrite and a following removal is not inside removed content
+      const overwriteThenRemove = new MagicString('abcd').appendLeft(1, '').overwrite(0, 2, 'X').remove(2, 3)
+      assert.strictEqual(overwriteThenRemove.replace(/(?=c)/, 'Q').toString(), 'XQd')
+    })
+
+    it('still replaces a match covering a replacement whole', () => {
+      const s = new MagicString('abc').overwrite(0, 3, 'xyz')
+      assert.strictEqual(s.replace('abc', 'Q').toString(), 'Q')
+    })
+
     it('skips an empty match between two removed ranges', () => {
       // the lookahead matches at 2, which is removed whether [1, 3) went in one
       // call or two
