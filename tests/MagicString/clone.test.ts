@@ -48,6 +48,12 @@ describe('magicString', () => {
 
       assert.notStrictEqual(source.indentExclusionRanges, clone.indentExclusionRanges)
       assert.deepEqual(source.indentExclusionRanges, clone.indentExclusionRanges)
+
+      array[0][0] = 0
+      assert.deepEqual(clone.indentExclusionRanges, [
+        [3, 6],
+        [7, 9],
+      ])
     })
 
     it('should clone sourcemapLocations', () => {

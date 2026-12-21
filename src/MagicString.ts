@@ -37,6 +37,15 @@ export interface UpdateOptions {
 
 export type ReplacementFunction = (substring: string, ...args: any[]) => string
 
+type ExclusionRanges = MagicStringOptions['indentExclusionRanges']
+
+/** @internal */
+export function cloneExclusionRanges(ranges: ExclusionRanges): ExclusionRanges {
+  return ranges?.map(range => typeof range === 'number'
+    ? range
+    : [...range]) as ExclusionRanges
+}
+
 const n = '\n'
 const NEWLINE_CHAR = '\n'.charCodeAt(0)
 const CR_CHAR = '\r'.charCodeAt(0)
@@ -325,6 +334,7 @@ export class MagicString {
     const cloned = new MagicString(this.original, {
       filename: this.filename,
       ignoreList: this.ignoreList,
+      indentExclusionRanges: cloneExclusionRanges(this.indentExclusionRanges),
       offset: this.offset,
     })
 
@@ -344,12 +354,6 @@ export class MagicString {
       cloned.firstChunk = clonedFirst
       cloned.lastChunk = clonedChunk
       cloned.chunkIndex = ChunkIndex.fromChunks(clonedFirst, this.original.length, !this.hasMovedChunks)
-    }
-
-    if (this.indentExclusionRanges) {
-      cloned.indentExclusionRanges = this.indentExclusionRanges.slice() as
-      | ExclusionRange
-      | ExclusionRange[]
     }
 
     if (this.sourcemapLocations !== null)

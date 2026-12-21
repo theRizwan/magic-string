@@ -1,7 +1,7 @@
 import type { Chunk } from './Chunk.ts'
 import type { ExclusionRange } from './MagicString.ts'
 import type { DecodedSourceMap, SourceMapOptions } from './SourceMap.ts'
-import { MagicString } from './MagicString.ts'
+import { cloneExclusionRanges, MagicString } from './MagicString.ts'
 import { MagicStringError } from './MagicStringError.ts'
 import { SourceMap } from './SourceMap.ts'
 import { ChunkIndex } from './utils/ChunkIndex.ts'
@@ -165,7 +165,7 @@ export class Bundle {
         filename: source.filename,
         content: source.content.clone(),
         ignoreList: source.ignoreList,
-        indentExclusionRanges: source.indentExclusionRanges,
+        indentExclusionRanges: cloneExclusionRanges(source.indentExclusionRanges),
         separator: source.separator,
       })
     })

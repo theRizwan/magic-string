@@ -45,6 +45,21 @@ describe('bundle', () => {
       assert.deepEqual(clone.generateMap({ includeContent: false }).x_google_ignoreList, [0])
     })
 
+    it('keeps the original exclusions when the source ranges change after cloning', () => {
+      const ranges: ExclusionRange[] = [
+        [0, 1],
+      ]
+      const bundle = new Bundle().addSource({
+        content: new MagicString('x\ny'),
+        indentExclusionRanges: ranges,
+      })
+      const clone = bundle.clone()
+
+      ranges[0][1] = 3
+      assert.equal(clone.indent('  ').toString(), 'x\n  y')
+      assert.equal(bundle.indent('  ').toString(), 'x\ny')
+    })
+
     it('should clone indentExclusionRanges', () => {
       const b = new Bundle() as BundleInternals
 
