@@ -1,3 +1,13 @@
+## [1.5.2](https://github.com/made-in-common/magic-string/compare/v1.5.1...v1.5.2) (2026-12-21)
+
+### Bug Fixes
+
+* **bundle:** stop source mappings before unnamed sources on the same line ([#415](https://github.com/made-in-common/magic-string/issues/415)) ([c1117bb](https://github.com/made-in-common/magic-string/commit/c1117bbda8c813e919ab1f1d8e8047a2a15d2ad2))
+* **indent:** treat CR, LS and PS as line breaks ([#411](https://github.com/made-in-common/magic-string/issues/411)) ([d7cfefa](https://github.com/made-in-common/magic-string/commit/d7cfefae90248d746272a0bd2b74103d157b6001))
+* isolate indentation ranges when cloning strings and bundles ([#416](https://github.com/made-in-common/magic-string/issues/416)) ([f938855](https://github.com/made-in-common/magic-string/commit/f938855e8b2b93ccfb1a2d6c2df7ad799c36ee3c))
+* reject non-integer sourcemap locations ([#413](https://github.com/made-in-common/magic-string/issues/413)) ([88d2c35](https://github.com/made-in-common/magic-string/commit/88d2c3559a939931483a0762a643ff15e199591d))
+* skip replace matches inside overwritten content ([#412](https://github.com/made-in-common/magic-string/issues/412)) ([9d5be04](https://github.com/made-in-common/magic-string/commit/9d5be048ebd98aa368d591e4f75dcf029195c028))
+
 ## [1.5.1](https://github.com/made-in-common/magic-string/compare/v1.5.0...v1.5.1) (2026-12-17)
 
 ### Bug Fixes
