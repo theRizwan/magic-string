@@ -203,6 +203,38 @@ describe('magicString', () => {
       assert.equal(s.toString(), '\r\n\r\n\t\tabc\r\n\t\tdef\r\n\r\n\t\tghi\r\n\t\tjkl')
     })
 
+    it('should indent lines after a lone carriage return or line separator', () => {
+      for (const terminator of ['\r', '\u2028', '\u2029']) {
+        const s = new MagicString(`abc${terminator}def${terminator}${terminator}ghi`)
+
+        s.indent()
+        assert.equal(
+          s.toString(),
+          `\tabc${terminator}\tdef${terminator}${terminator}\tghi`,
+        )
+      }
+    })
+
+    it('should indent the same whether or not the content was edited', () => {
+      for (const terminator of ['\r', '\u2028', '\u2029']) {
+        const text = `abc${terminator}${terminator}def`
+        const unedited = new MagicString(text)
+        const edited = new MagicString(text).update(0, text.length, text)
+
+        assert.equal(unedited.indent().toString(), edited.indent().toString())
+      }
+
+      const split = new MagicString('ab').update(0, 1, 'x\r').update(1, 2, '\u2028y')
+      assert.equal(split.indent('>').toString(), '>x\r\u2028>y')
+    })
+
+    it('should indent content after an intro ending in a carriage return', () => {
+      const s = new MagicString('abc').prepend('intro\r')
+
+      s.indent()
+      assert.equal(s.toString(), '\tintro\r\tabc')
+    })
+
     it('should indent content with removals', () => {
       const s = new MagicString('/* remove this line */\nvar foo = 1;')
 
