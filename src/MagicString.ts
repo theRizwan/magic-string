@@ -1498,22 +1498,32 @@ export class MagicString {
    * Indicates if the string has been changed.
    */
   hasChanged(): boolean {
-    if (this.intro || this.outro)
-      return true
     if (this.firstChunk === null)
-      return false
+      return this.intro.length > 0 || this.outro.length > 0
 
-    // How much of `original` the chunks visited so far reproduce, which is not
+    // How much of `original` the pieces visited so far reproduce, which is not
     // the same as how much of it they span: an overwrite covering several
     // chunks stores the whole replacement on the first of them and empties the
     // rest, so a chunk's content has to be compared against the original text
-    // at the offset it is emitted at rather than against its own start and end
+    // at the offset it is emitted at rather than against its own start and end.
+    // Inserted pieces (the string intro/outro and chunk intros/outros) are
+    // compared the same way, in emitted order, so a string whose edits cancel
+    // out reports unchanged.
     let outputIndex = 0
+    const reproduces = (piece: string): boolean => {
+      if (!this.original.startsWith(piece, outputIndex))
+        return false
+      outputIndex += piece.length
+      return true
+    }
+
+    if (this.intro && !reproduces(this.intro))
+      return true
+
     let chunk: Chunk | null = this.firstChunk
 
     while (chunk) {
-      // Any intro/outro on a chunk means content was inserted
-      if (chunk.intro || chunk.outro)
+      if (chunk.intro && !reproduces(chunk.intro))
         return true
 
       if (!chunk.edited && chunk.start === outputIndex) {
@@ -1521,17 +1531,18 @@ export class MagicString {
         // original exactly, so it needs no comparison
         outputIndex = chunk.end
       }
-      else {
-        // `startsWith` with an offset compares in place, where slicing the
-        // original first would allocate on every edited chunk
-        if (!this.original.startsWith(chunk.content, outputIndex))
-          return true
-
-        outputIndex += chunk.content.length
+      else if (!reproduces(chunk.content)) {
+        return true
       }
+
+      if (chunk.outro && !reproduces(chunk.outro))
+        return true
 
       chunk = chunk.next
     }
+
+    if (this.outro && !reproduces(this.outro))
+      return true
 
     return outputIndex !== this.original.length
   }

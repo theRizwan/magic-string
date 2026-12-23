@@ -239,6 +239,28 @@ describe('magicString', () => {
       assert.ok(!t.hasChanged())
     })
 
+    it('should return false when inserted content compensates for removed content', () => {
+      const intro = new MagicString('x')
+      intro.prependLeft(0, 'x').remove(0, 1)
+      assert.equal(intro.toString(), 'x')
+      assert.ok(!intro.hasChanged())
+
+      const outro = new MagicString('x')
+      outro.update(0, 1, '').append('x')
+      assert.equal(outro.toString(), 'x')
+      assert.ok(!outro.hasChanged())
+
+      const chunkIntro = new MagicString('ab')
+      chunkIntro.appendRight(0, 'a').remove(0, 1)
+      assert.equal(chunkIntro.toString(), 'ab')
+      assert.ok(!chunkIntro.hasChanged())
+
+      const chunkOutro = new MagicString('ab')
+      chunkOutro.update(0, 1, '').appendLeft(1, 'a')
+      assert.equal(chunkOutro.toString(), 'ab')
+      assert.ok(!chunkOutro.hasChanged())
+    })
+
     it('should return false after reset reverts the edits', () => {
       const s = new MagicString('abcdef')
 
