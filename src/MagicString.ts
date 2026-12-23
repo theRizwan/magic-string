@@ -1187,8 +1187,8 @@ export class MagicString {
     start = this._resolveIndex(start)
     end = this._resolveIndex(end)
 
-    // when nothing has moved, the end chunk precedes the start chunk exactly when start >= end
-    if (!this.hasMovedChunks && start >= end)
+    // a zero-length range is always empty; when nothing has moved, any start > end is too
+    if (start === end || (!this.hasMovedChunks && start > end))
       return ''
 
     if (this.firstChunk === null)

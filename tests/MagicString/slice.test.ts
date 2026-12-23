@@ -313,5 +313,26 @@ describe('magicString', () => {
       assert.equal(s.slice(0, 10), 'befcd')
       assert.equal(s.slice(2, 4), '')
     })
+
+    it('returns an empty string when start equals end after a move', () => {
+      const toStart = new MagicString('abcd')
+      toStart.move(2, 4, 0)
+      assert.equal(toStart.toString(), 'cdab')
+      assert.equal(toStart.slice(2, 2), '')
+      assert.equal(toStart.slice(2, -2), '')
+
+      const toEnd = new MagicString('abcd')
+      toEnd.move(0, 2, 4)
+      assert.equal(toEnd.toString(), 'cdab')
+      assert.equal(toEnd.slice(2, 2), '')
+
+      const edited = new MagicString('abcd')
+      edited.move(2, 4, 0).overwrite(2, 4, 'CD')
+      assert.equal(edited.slice(3, 3), '')
+
+      const withOffset = new MagicString('abcd', { offset: 1 })
+      withOffset.move(1, 3, -1)
+      assert.equal(withOffset.slice(1, 1), '')
+    })
   })
 })
