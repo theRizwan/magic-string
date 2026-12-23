@@ -1,3 +1,14 @@
+## [1.5.3](https://github.com/made-in-common/magic-string/compare/v1.5.2...v1.5.3) (2026-12-23)
+
+### Bug Fixes
+
+* compare inserted content in hasChanged ([#420](https://github.com/made-in-common/magic-string/issues/420)) ([ef752b9](https://github.com/made-in-common/magic-string/commit/ef752b99ef4b8ff9546931031ca3eabe8fd7c551))
+* **indent:** treat a CRLF split across chunks as a line break ([#423](https://github.com/made-in-common/magic-string/issues/423)) ([c36454d](https://github.com/made-in-common/magic-string/commit/c36454db016353b5de5ac56a0cf1baca5f0d8faa))
+* preserve HTTP(S) source URLs in nested output maps ([#419](https://github.com/made-in-common/magic-string/issues/419)) ([31cfae6](https://github.com/made-in-common/magic-string/commit/31cfae69bc19d6e5aaab2778b08514020d3f2f6b))
+* resume replace and replaceAll after skipped edited or removed matches ([#418](https://github.com/made-in-common/magic-string/issues/418)) ([50ccdf5](https://github.com/made-in-common/magic-string/commit/50ccdf50f5d9d00bc2a0d623a360122e1fd50315))
+* return empty string from slice when start equals end after move ([#422](https://github.com/made-in-common/magic-string/issues/422)) ([402b006](https://github.com/made-in-common/magic-string/commit/402b006e32e0f88d6a1030bca670fedc8db4d10c))
+* treat CR, LS and PS as line breaks in lastLine and trimLines ([#421](https://github.com/made-in-common/magic-string/issues/421)) ([e6316c4](https://github.com/made-in-common/magic-string/commit/e6316c45ea0bfd065f6d18e7747cd3a14fd5a8dc))
+
 ## [1.5.2](https://github.com/made-in-common/magic-string/compare/v1.5.1...v1.5.2) (2026-12-21)
 
 ### Bug Fixes
