@@ -127,15 +127,12 @@ describe('magicString', () => {
       assert.equal(new MagicString('abc').appendLeft(-1, 'X').toString(), 'abXc')
     })
 
-    it('should throw for a negative index below -length', () => {
-      const s = new MagicString('abc')
-      assert.throws(() => s.appendLeft(-4, 'X'), /index -1 is out of bounds/)
-      assert.throws(() => s.appendRight(-4, 'X'), /out of bounds/)
-      assert.throws(() => s.prependLeft(-4, 'X'), /out of bounds/)
-      assert.throws(() => s.prependRight(-4, 'X'), /out of bounds/)
-      assert.equal(s.toString(), 'abc')
-      // -length is still the start
-      assert.equal(s.appendLeft(-3, 'X').toString(), 'Xabc')
+    it('should clamp a negative index below -length to 0', () => {
+      assert.equal(new MagicString('abc').appendLeft(-4, 'X').toString(), 'Xabc')
+      assert.equal(new MagicString('abc').appendRight(-4, 'X').toString(), 'Xabc')
+      assert.equal(new MagicString('abc').prependLeft(-4, 'X').toString(), 'Xabc')
+      assert.equal(new MagicString('abc').prependRight(-4, 'X').toString(), 'Xabc')
+      assert.equal(new MagicString('abc').appendLeft(-3, 'X').toString(), 'Xabc')
     })
 
     it('should throw on a non-integer index', () => {

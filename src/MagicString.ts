@@ -1159,8 +1159,8 @@ export class MagicString {
    * whose end now comes before its start in the output yields `''`.
    */
   slice(start: number = 0, end: number = this.original.length - this.offset): string {
-    start = Math.max(0, this._resolveIndex(start))
-    end = Math.max(0, this._resolveIndex(end))
+    start = this._resolveIndex(start)
+    end = this._resolveIndex(end)
 
     // when nothing has moved, the end chunk precedes the start chunk exactly when start >= end
     if (!this.hasMovedChunks && start >= end)
@@ -1252,8 +1252,6 @@ export class MagicString {
    * Applies `offset`, resolves a negative index from the end of `original` as
    * `update`/`remove` always have, and rejects anything that is not an integer.
    * Bounds are checked by the caller, because the methods report them differently.
-   * An index below `-original.length` stays negative, so that check rejects it;
-   * only `slice` clamps, like `String.prototype.slice`.
    *
    * @internal
    */
@@ -1263,7 +1261,7 @@ export class MagicString {
       throw new MagicStringError(`index must be an integer, got ${index}`)
     }
     if (resolved < 0 && this.original.length !== 0) {
-      return resolved + this.original.length
+      return Math.max(0, resolved + this.original.length)
     }
     return resolved
   }

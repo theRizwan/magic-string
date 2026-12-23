@@ -69,18 +69,23 @@ describe('magicString', () => {
       assert.equal(s.slice(-100, 5), 'probl')
       assert.equal(s.slice(-100, -1), 'problems = 9')
       assert.equal(s.slice(0, -100), '')
-    })
 
-    it('only slice clamps: the editing methods reject an index below -length', () => {
-      // `slice` clamps like `String.prototype.slice`, but the editing methods
-      // throw for an index outside the original string (see `s.offset` in the README),
-      // as they already do past the end.
-      const s = new MagicString('problems = 99')
-      assert.throws(() => s.remove(-100, 5), /out of bounds/)
-      assert.throws(() => s.update(-100, 5, 'solution'), /out of bounds/)
-      assert.throws(() => s.overwrite(-100, 5, 'solution'), /out of bounds/)
-      assert.throws(() => s.reset(-100, 5), /out of bounds/)
-      assert.equal(s.toString(), 'problems = 99')
+      const sRemove = new MagicString('problems = 99')
+      sRemove.remove(-100, 5)
+      assert.equal(sRemove.toString(), 'ems = 99')
+
+      const sUpdate = new MagicString('problems = 99')
+      sUpdate.update(-100, 5, 'solution')
+      assert.equal(sUpdate.toString(), 'solutionems = 99')
+
+      const sOverwrite = new MagicString('problems = 99')
+      sOverwrite.overwrite(-100, 5, 'solution')
+      assert.equal(sOverwrite.toString(), 'solutionems = 99')
+
+      const sReset = new MagicString('problems = 99')
+      sReset.update(0, 5, 'XXXXX')
+      sReset.reset(-100, 5)
+      assert.equal(sReset.toString(), 'problems = 99')
     })
 
     it('includes inserted characters, respecting insertion direction', () => {

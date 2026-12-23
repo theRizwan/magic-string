@@ -100,11 +100,9 @@ describe('magicString', () => {
       assert.equal(s.toString(), 'abcdef')
     })
 
-    it('should throw when the target index is below -length', () => {
+    it('should clamp a target index below -length to 0', () => {
       const s = new MagicString('abcdef')
-      // before, -100 clamped to 0 and the move went to the start
-      assert.throws(() => s.move(3, 6, -100), /out of bounds/)
-      assert.equal(s.toString(), 'abcdef')
+      assert.equal(s.move(3, 6, -100).toString(), 'defabc')
     })
 
     it('should throw when end is less than start', () => {
