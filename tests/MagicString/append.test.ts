@@ -127,6 +127,14 @@ describe('magicString', () => {
       assert.equal(new MagicString('abc').appendLeft(-1, 'X').toString(), 'abXc')
     })
 
+    it('should clamp a negative index below -length to 0', () => {
+      assert.equal(new MagicString('abc').appendLeft(-4, 'X').toString(), 'Xabc')
+      assert.equal(new MagicString('abc').appendRight(-4, 'X').toString(), 'Xabc')
+      assert.equal(new MagicString('abc').prependLeft(-4, 'X').toString(), 'Xabc')
+      assert.equal(new MagicString('abc').prependRight(-4, 'X').toString(), 'Xabc')
+      assert.equal(new MagicString('abc').appendLeft(-3, 'X').toString(), 'Xabc')
+    })
+
     it('should throw on a non-integer index', () => {
       const s = new MagicString('abc')
       assert.throws(() => s.appendLeft(1.5, 'X'), /must be an integer, got 1.5/)

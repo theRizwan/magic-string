@@ -68,6 +68,7 @@ describe('magicString', () => {
       const s = new MagicString('problems = 99')
       assert.equal(s.slice(-100, 5), 'probl')
       assert.equal(s.slice(-100, -1), 'problems = 9')
+      assert.equal(s.slice(0, -100), '')
 
       const sRemove = new MagicString('problems = 99')
       sRemove.remove(-100, 5)
@@ -76,6 +77,10 @@ describe('magicString', () => {
       const sUpdate = new MagicString('problems = 99')
       sUpdate.update(-100, 5, 'solution')
       assert.equal(sUpdate.toString(), 'solutionems = 99')
+
+      const sOverwrite = new MagicString('problems = 99')
+      sOverwrite.overwrite(-100, 5, 'solution')
+      assert.equal(sOverwrite.toString(), 'solutionems = 99')
 
       const sReset = new MagicString('problems = 99')
       sReset.update(0, 5, 'XXXXX')

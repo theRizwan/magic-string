@@ -88,7 +88,7 @@ s.offset = 6
 s.slice() === 'world'
 ```
 
-Indices must be integers; a negative index counts from the end of the original string. `update`, `overwrite`, `remove`, `reset`, `move` and the `append*`/`prepend*` methods throw a `MagicStringError` for an index outside the original string, while `slice` clamps like `String.prototype.slice`. `addSourcemapLocation` and `indent`'s `exclude` ranges are not adjusted by `offset`.
+Indices must be integers. On a non-empty original string, a negative index counts from the end and values below `-original.length` clamp to `0`, like `String.prototype.slice`. `update`, `overwrite`, `remove`, `reset`, `move` and the `append*`/`prepend*` methods throw a `MagicStringError` for indices past the end of the original string (or negative indices on an empty original string), while `slice` clamps like `String.prototype.slice`. `addSourcemapLocation` and `indent`'s `exclude` ranges are not adjusted by `offset`.
 
 ## Hi-res mappings
 
