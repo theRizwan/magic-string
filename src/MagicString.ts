@@ -153,6 +153,18 @@ function expandReplacement(
 const INDENT_PATTERN = /^[^\n\r\u2028\u2029]/gm
 const LINE_BREAK = /[\n\r\u2028\u2029]/
 
+// Index just past the last ECMAScript line terminator in `str`, or -1 when
+// there is none. Scanning backwards finds the LF of a CRLF pair first, so a
+// CRLF counts as one terminator.
+function afterLastLineTerminator(str: string): number {
+  for (let i = str.length - 1; i >= 0; i--) {
+    const code = str.charCodeAt(i)
+    if (code === NEWLINE_CHAR || code === CR_CHAR || code === LS_CHAR || code === PS_CHAR)
+      return i + 1
+  }
+  return -1
+}
+
 // ES spec AdvanceStringIndex: steps over a surrogate pair for unicode-aware regexps
 function advanceRegexIndex(str: string, index: number, unicode: boolean): number {
   if (!unicode || index + 1 >= str.length)
@@ -1120,15 +1132,15 @@ export class MagicString {
    * Returns everything after the last newline in the generated string, or the whole string if there is no newline.
    */
   lastLine(): string {
-    let lineIndex = this.outro.lastIndexOf(n)
+    let lineIndex = afterLastLineTerminator(this.outro)
     if (lineIndex !== -1)
-      return this.outro.slice(lineIndex + 1)
+      return this.outro.slice(lineIndex)
     let lineStr = this.outro
     if (this.firstChunk === null) {
       if (this.original.length > 0) {
-        lineIndex = this.original.lastIndexOf(n)
+        lineIndex = afterLastLineTerminator(this.original)
         if (lineIndex !== -1)
-          return this.original.slice(lineIndex + 1) + lineStr
+          return this.original.slice(lineIndex) + lineStr
         lineStr = this.original + lineStr
       }
     }
@@ -1136,31 +1148,31 @@ export class MagicString {
       let chunk: Chunk | null = this.lastChunk
       while (chunk) {
         if (chunk.outro.length > 0) {
-          lineIndex = chunk.outro.lastIndexOf(n)
+          lineIndex = afterLastLineTerminator(chunk.outro)
           if (lineIndex !== -1)
-            return chunk.outro.slice(lineIndex + 1) + lineStr
+            return chunk.outro.slice(lineIndex) + lineStr
           lineStr = chunk.outro + lineStr
         }
 
         if (chunk.content.length > 0) {
-          lineIndex = chunk.content.lastIndexOf(n)
+          lineIndex = afterLastLineTerminator(chunk.content)
           if (lineIndex !== -1)
-            return chunk.content.slice(lineIndex + 1) + lineStr
+            return chunk.content.slice(lineIndex) + lineStr
           lineStr = chunk.content + lineStr
         }
 
         if (chunk.intro.length > 0) {
-          lineIndex = chunk.intro.lastIndexOf(n)
+          lineIndex = afterLastLineTerminator(chunk.intro)
           if (lineIndex !== -1)
-            return chunk.intro.slice(lineIndex + 1) + lineStr
+            return chunk.intro.slice(lineIndex) + lineStr
           lineStr = chunk.intro + lineStr
         }
         chunk = chunk.previous
       }
     }
-    lineIndex = this.intro.lastIndexOf(n)
+    lineIndex = afterLastLineTerminator(this.intro)
     if (lineIndex !== -1)
-      return this.intro.slice(lineIndex + 1) + lineStr
+      return this.intro.slice(lineIndex) + lineStr
     return this.intro + lineStr
   }
 
@@ -1390,7 +1402,7 @@ export class MagicString {
    * Removes empty lines from the start and end.
    */
   trimLines(): this {
-    return this.trim('[\\r\\n]')
+    return this.trim('[\\r\\n\\u2028\\u2029]')
   }
 
   /**

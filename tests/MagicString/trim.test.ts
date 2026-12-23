@@ -174,5 +174,12 @@ describe('magicString', () => {
       s.trimLines()
       assert.equal(s.toString(), '   abcdefghijkl   ')
     })
+
+    it('should trim lines ended by LS and PS', () => {
+      const s = new MagicString('\u2028\u2029 a\u2029b\u2028c \r\u2029\u2028')
+
+      s.trimLines()
+      assert.equal(s.toString(), ' a\u2029b\u2028c ')
+    })
   })
 })

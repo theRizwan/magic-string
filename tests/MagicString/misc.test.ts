@@ -180,6 +180,20 @@ describe('magicString', () => {
       assert.equal(s.lastLine(), 'abcXY')
     })
 
+    it('should treat CR, LS and PS as line breaks', () => {
+      assert.equal(new MagicString('abc\rdef').lastLine(), 'def')
+      assert.equal(new MagicString('abc\u2028def').lastLine(), 'def')
+      assert.equal(new MagicString('abc\u2029def').lastLine(), 'def')
+      assert.equal(new MagicString('abc\r\ndef').lastLine(), 'def')
+      assert.equal(new MagicString('abc\r').lastLine(), '')
+      assert.equal(new MagicString('abc\u2028').lastLine(), '')
+      assert.equal(new MagicString('abc\u2029').lastLine(), '')
+
+      const s = new MagicString('abcdef')
+      s.overwrite(3, 4, '\u2028')
+      assert.equal(s.lastLine(), 'ef')
+    })
+
     it('should return the tail of a global intro that contains a newline', () => {
       const s = new MagicString('')
       s.prepend('P\nQ')
