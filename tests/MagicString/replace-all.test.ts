@@ -263,5 +263,15 @@ describe('magicString', () => {
       // any earlier edit can split the range, here the removal
       assert.strictEqual(new MagicString('abcd').remove(0, 1).update(0, 2, 'Q').replaceAll('ab', 'P').toString(), 'Pcd')
     })
+
+    it('replaces surviving matches overlapping skipped removed or edited matches', () => {
+      assert.strictEqual(new MagicString('aaa').remove(0, 1).replaceAll('aa', 'X').toString(), 'X')
+      assert.strictEqual(new MagicString('aaaa').remove(0, 1).replaceAll('aa', 'X').toString(), 'Xa')
+      assert.strictEqual(new MagicString('aaaaa').remove(0, 1).replaceAll('aa', 'X').toString(), 'XX')
+      assert.strictEqual(new MagicString('aaaaa').remove(0, 1).replaceAll(/aa/g, 'X').toString(), 'XX')
+      assert.strictEqual(new MagicString('foo bar').remove(0, 1).replaceAll(/\w+/g, 'X').toString(), 'X X')
+      assert.strictEqual(new MagicString('baaaa').overwrite(0, 2, 'Z').replaceAll('aa', 'X').toString(), 'ZXa')
+      assert.strictEqual(new MagicString('aabcbaa').overwrite(1, 3, 'Z').replaceAll('aa', 'X').toString(), 'aZcbX')
+    })
   })
 })
