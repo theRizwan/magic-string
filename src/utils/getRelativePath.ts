@@ -1,4 +1,7 @@
 export function getRelativePath(from: string, to: string): string {
+  if (/^https?:\/\//i.test(to))
+    return to
+
   const fromParts = from.split(/[/\\]/)
   const toParts = to.split(/[/\\]/)
 

@@ -2,6 +2,13 @@ import { assert, describe, it } from 'vitest'
 import { getRelativePath } from './getRelativePath.ts'
 
 describe('getRelativePath', () => {
+  it('preserves absolute HTTP and HTTPS URLs', () => {
+    for (const source of ['http://example.com/a.js', 'HTTPS://example.com/b.js?v=1#source']) {
+      assert.equal(getRelativePath('dist/out.js', source), source)
+    }
+    assert.equal(getRelativePath('dist/out.js', 'https/input.js'), '../https/input.js')
+  })
+
   it('returns the sibling filename when in the same directory', () => {
     assert.equal(getRelativePath('src/foo.js', 'src/bar.js'), 'bar.js')
   })

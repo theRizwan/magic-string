@@ -7,6 +7,21 @@ import { IntegrityCheckingMagicString as MagicString } from '../__utils/Integrit
 
 describe('bundle', () => {
   describe('generateMap', () => {
+    it('keeps remote sources loadable when the output is in a subdirectory', () => {
+      const url = 'https://cdn.example.org/lib.js'
+      const bundle = new Bundle()
+        .addSource(new MagicString('lib();', { filename: url }))
+        .addSource(new MagicString('app();', { filename: 'src/app.js' }))
+
+      const map = bundle.generateMap({
+        file: 'dist/bundle.js',
+        includeContent: source => !source.filename.startsWith('http'),
+      })
+
+      assert.deepEqual(map.sources, [url, '../src/app.js'])
+      assert.deepEqual(map.sourcesContent, [null, 'app();'])
+    })
+
     it('should generate a sourcemap', () => {
       const b = new Bundle()
         .addSource({
