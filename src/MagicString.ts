@@ -624,8 +624,13 @@ export class MagicString {
             else {
               nextLine = original.indexOf(n, charIndex)
             }
-            if (nextLine === -1 || nextLine >= end)
+            if (nextLine === -1 || nextLine >= end) {
+              // On the LF/CRLF fast path, splitting a CRLF pair across chunks
+              // leaves a trailing CR whose LF is outside this chunk.
+              if (!terminatorRx && original.charCodeAt(end - 1) === CR_CHAR)
+                shouldIndentNextCharacter = true
               break
+            }
 
             shouldIndentNextCharacter = true
             charIndex = nextLine + 1

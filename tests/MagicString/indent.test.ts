@@ -388,6 +388,28 @@ describe('magicString', () => {
       assert.equal(s.toString(), '>def')
     })
 
+    it('should indent lines after a CRLF split across chunks', () => {
+      const removedLf = new MagicString('a\r\nb')
+      removedLf.remove(2, 3)
+      assert.equal(removedLf.indent('  ').toString(), '  a\r  b')
+
+      const insertedBetween = new MagicString('a\r\nb')
+      insertedBetween.appendLeft(2, 'x')
+      assert.equal(insertedBetween.indent('  ').toString(), '  a\r  x\n  b')
+
+      const overwrittenLf = new MagicString('a\r\nb')
+      overwrittenLf.overwrite(2, 3, 'x')
+      assert.equal(overwrittenLf.indent('  ').toString(), '  a\r  xb')
+
+      const removedTrailingLf = new MagicString('a\r\n')
+      removedTrailingLf.remove(2, 3).append('b')
+      assert.equal(removedTrailingLf.indent('  ').toString(), '  a\r  b')
+
+      const emptySplit = new MagicString('a\r\nb')
+      emptySplit.appendLeft(2, '')
+      assert.equal(emptySplit.indent('  ').toString(), '  a\r\n  b')
+    })
+
     it('should return this', () => {
       const s = new MagicString('abcdefghijkl')
       assert.strictEqual(s.indent(), s)
