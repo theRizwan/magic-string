@@ -26,4 +26,19 @@ describe('getRelativePath', () => {
     assert.equal(getRelativePath('src/nested/out.js', 'src/nested'), '../nested')
     assert.equal(getRelativePath('src/nested/deep/out.js', 'src/nested'), '../../nested')
   })
+
+  it('treats Windows drive letters as case-insensitive', () => {
+    assert.equal(getRelativePath('C:\\x\\out.js', 'c:\\x\\a.js'), 'a.js')
+    assert.equal(getRelativePath('c:/x/dist/out.js', 'C:/x/src/a.js'), '../src/a.js')
+  })
+
+  it('keeps a target on another Windows drive absolute', () => {
+    assert.equal(getRelativePath('D:\\y\\out.js', 'C:\\x\\a.js'), 'C:/x/a.js')
+    assert.equal(getRelativePath('d:/out.js', 'C:/a.js'), 'C:/a.js')
+  })
+
+  it('still compares a drive-like directory name with no drive in the other path as a directory', () => {
+    assert.equal(getRelativePath('out.js', 'c:/a.js'), 'c:/a.js')
+    assert.equal(getRelativePath('c:/out.js', 'a.js'), '../a.js')
+  })
 })
