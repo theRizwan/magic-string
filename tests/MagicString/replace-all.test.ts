@@ -273,5 +273,17 @@ describe('magicString', () => {
       assert.strictEqual(new MagicString('baaaa').overwrite(0, 2, 'Z').replaceAll('aa', 'X').toString(), 'ZXa')
       assert.strictEqual(new MagicString('aabcbaa').overwrite(1, 3, 'Z').replaceAll('aa', 'X').toString(), 'aZcbX')
     })
+
+    it('converts a replacer\'s return value to a string, like String.prototype.replaceAll', () => {
+      const bump = (m: string) => Number(m) + 1 as unknown as string
+      assert.equal(new MagicString('1 2 3').replaceAll(/\d/g, bump).toString(), '2 3 4')
+      assert.equal(new MagicString('1 1').replaceAll('1', () => 0 as unknown as string).toString(), '0 0')
+      assert.equal(new MagicString('ab').replaceAll('', () => 0 as unknown as string).toString(), 'ab'.replaceAll('', () => 0 as unknown as string))
+    })
+
+    it('converts a non-string replacement to a string, like String.prototype.replaceAll', () => {
+      assert.equal(new MagicString('a1a1').replaceAll('1', 2 as unknown as string).toString(), 'a2a2')
+      assert.equal(new MagicString('a1a1').replaceAll(/1/g, 2 as unknown as string).toString(), 'a2a2')
+    })
   })
 })

@@ -37,6 +37,17 @@ export interface UpdateOptions {
 
 export type ReplacementFunction = (substring: string, ...args: any[]) => string
 
+/**
+ * `String.prototype.replace` converts the replacement to a string: a
+ * non-function replacement once, and a replacer's return value on every call
+ * (so `() => 1` inserts `'1'`). Do the same, since `overwrite` only takes strings.
+ */
+function toReplacement(replacement: string | ReplacementFunction): string | ReplacementFunction {
+  if (typeof replacement === 'function')
+    return (...args: [string, ...any[]]) => String(replacement(...args))
+  return String(replacement)
+}
+
 type ExclusionRanges = MagicStringOptions['indentExclusionRanges']
 
 /** @internal */
@@ -1830,6 +1841,7 @@ export class MagicString {
    * String replacement with RegExp or string.
    */
   replace(searchValue: string | RegExp, replacement: string | ReplacementFunction): this {
+    replacement = toReplacement(replacement)
     if (typeof searchValue === 'string') {
       return this._replaceString(searchValue, replacement)
     }
@@ -1889,6 +1901,7 @@ export class MagicString {
    * Same as `s.replace`, but replace all matched strings instead of just one.
    */
   replaceAll(searchValue: string | RegExp, replacement: string | ReplacementFunction): this {
+    replacement = toReplacement(replacement)
     if (typeof searchValue === 'string') {
       return this._replaceAllString(searchValue, replacement)
     }

@@ -530,5 +530,27 @@ describe('magicString', () => {
         indexOf.mockRestore()
       }
     })
+
+    it('converts a replacer\'s return value to a string, like String.prototype.replace', () => {
+      // `String.prototype.replace` calls ToString on what the replacer returns
+      const bump = (m: string) => Number(m) + 1 as unknown as string
+      assert.equal(new MagicString('v1.9').replace(/\d+/g, bump).toString(), 'v1.9'.replace(/\d+/g, bump))
+      assert.equal(new MagicString('v1.9').replace(/\d+/g, bump).toString(), 'v2.10')
+      assert.equal(new MagicString('a').replace('a', () => 1 as unknown as string).toString(), '1')
+      assert.equal(new MagicString('a').replace(/a/, () => undefined as unknown as string).toString(), 'undefined')
+      assert.equal(new MagicString('a').replace('', () => 0 as unknown as string).toString(), '0a')
+    })
+
+    it('converts a non-string replacement to a string, like String.prototype.replace', () => {
+      assert.equal(new MagicString('a1').replace('1', 2 as unknown as string).toString(), 'a2')
+      assert.equal(new MagicString('a1').replace(/1/, 2 as unknown as string).toString(), 'a2')
+      assert.equal(new MagicString('a').replace('a', null as unknown as string).toString(), 'null')
+    })
+
+    it('still leaves a match the replacer returns unchanged as it was', () => {
+      const s = new MagicString('ab')
+      s.replace(/a/, m => m)
+      assert.equal(s.hasChanged(), false)
+    })
   })
 })
