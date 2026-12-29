@@ -12,16 +12,11 @@ export function getRelativePath(from: string, to: string): string {
   // Windows drive letters are case-insensitive (`c:` and `C:` are the same
   // drive), and no relative path leads from one drive to another, so a target
   // on another drive stays absolute, as with `path.win32.relative`
-  const fromDrive = DRIVE.test(fromParts[0])
-    ? fromParts[0].toUpperCase()
-    : undefined
-  const toDrive = DRIVE.test(toParts[0])
-    ? toParts[0].toUpperCase()
-    : undefined
-  if (fromDrive && toDrive) {
-    if (fromDrive !== toDrive)
+  if (fromParts.length && toParts.length > 1 && DRIVE.test(fromParts[0]) && DRIVE.test(toParts[0])) {
+    if (fromParts[0].toUpperCase() !== toParts[0].toUpperCase())
       return toParts.join('/')
-    fromParts[0] = toParts[0] = toDrive
+    fromParts.shift()
+    toParts.shift()
   }
 
   // Keep the target filename, which also ends the loop once the directories are exhausted

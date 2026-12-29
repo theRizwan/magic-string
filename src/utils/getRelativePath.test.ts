@@ -30,6 +30,8 @@ describe('getRelativePath', () => {
   it('treats Windows drive letters as case-insensitive', () => {
     assert.equal(getRelativePath('C:\\x\\out.js', 'c:\\x\\a.js'), 'a.js')
     assert.equal(getRelativePath('c:/x/dist/out.js', 'C:/x/src/a.js'), '../src/a.js')
+    assert.equal(getRelativePath('C:\\x/dist\\out.js', 'c:/x\\src/a.js'), '../src/a.js')
+    assert.equal(getRelativePath('C:/out.js', 'c:/a.js'), 'a.js')
   })
 
   it('keeps a target on another Windows drive absolute', () => {
@@ -40,5 +42,7 @@ describe('getRelativePath', () => {
   it('still compares a drive-like directory name with no drive in the other path as a directory', () => {
     assert.equal(getRelativePath('out.js', 'c:/a.js'), 'c:/a.js')
     assert.equal(getRelativePath('c:/out.js', 'a.js'), '../a.js')
+    assert.equal(getRelativePath('c:/out.js', 'dir/a.js'), '../dir/a.js')
+    assert.equal(getRelativePath('C:/x/out.js', 'c:'), '../../c:')
   })
 })
