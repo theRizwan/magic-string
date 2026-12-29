@@ -539,12 +539,38 @@ describe('magicString', () => {
       assert.equal(new MagicString('a').replace('a', () => 1 as unknown as string).toString(), '1')
       assert.equal(new MagicString('a').replace(/a/, () => undefined as unknown as string).toString(), 'undefined')
       assert.equal(new MagicString('a').replace('', () => 0 as unknown as string).toString(), '0a')
+      // 1 and 2+ capture groups (positional and named)
+      assert.equal(new MagicString('v1').replace(/(\d+)/, (_m, n) => Number(n) + 1 as unknown as string).toString(), 'v2')
+      assert.equal(new MagicString('v1').replace(/(?<n>\d+)/, (_m, _n, _i, _s, g) => Number(g.n) + 1 as unknown as string).toString(), 'v2')
+      assert.equal(new MagicString('1.2').replace(/(\d+)\.(\d+)/, (_m, a, b) => (Number(a) + Number(b)) as unknown as string).toString(), '3')
+      assert.equal(new MagicString('1.2').replace(/(?<a>\d+)\.(?<b>\d+)/, (_m, _a, _b, _i, _s, g) => ({
+        toString: () => `${g.b}.${g.a}`,
+      }) as unknown as string).toString(), '2.1')
     })
 
     it('converts a non-string replacement to a string, like String.prototype.replace', () => {
       assert.equal(new MagicString('a1').replace('1', 2 as unknown as string).toString(), 'a2')
       assert.equal(new MagicString('a1').replace(/1/, 2 as unknown as string).toString(), 'a2')
       assert.equal(new MagicString('a').replace('a', null as unknown as string).toString(), 'null')
+      assert.equal(new MagicString('a').replace('a', undefined as unknown as string).toString(), 'undefined')
+
+      let calls = 0
+      const replacement = {
+        toString() {
+          calls += 1
+          return 'X'
+        },
+      } as unknown as string
+      assert.equal(new MagicString('aba').replace(/a/g, replacement).toString(), 'XbX')
+      assert.equal(calls, 1)
+    })
+
+    it('rejects Symbol replacements and replacer returns with TypeError, like String.prototype.replace', () => {
+      const sym = Symbol('x') as unknown as string
+      assert.throws(() => new MagicString('a').replace('a', sym), TypeError)
+      assert.throws(() => new MagicString('a').replace(/a/, sym), TypeError)
+      assert.throws(() => new MagicString('a').replace('a', () => sym), TypeError)
+      assert.throws(() => new MagicString('a').replace(/a/, () => sym), TypeError)
     })
 
     it('still leaves a match the replacer returns unchanged as it was', () => {

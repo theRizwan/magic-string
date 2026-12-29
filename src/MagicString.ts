@@ -38,14 +38,13 @@ export interface UpdateOptions {
 export type ReplacementFunction = (substring: string, ...args: any[]) => string
 
 /**
- * `String.prototype.replace` converts the replacement to a string: a
- * non-function replacement once, and a replacer's return value on every call
- * (so `() => 1` inserts `'1'`). Do the same, since `overwrite` only takes strings.
+ * Converts a value using ECMAScript `ToString` semantics (matching
+ * `String.prototype.replace`, which rejects `Symbol` with a `TypeError`).
  */
-function toReplacement(replacement: string | ReplacementFunction): string | ReplacementFunction {
-  if (typeof replacement === 'function')
-    return (...args: [string, ...any[]]) => String(replacement(...args))
-  return String(replacement)
+function toReplacementString(value: unknown): string {
+  return typeof value === 'string'
+    ? value
+    : `${value as string}`
 }
 
 type ExclusionRanges = MagicStringOptions['indentExclusionRanges']
@@ -1688,18 +1687,22 @@ export class MagicString {
         // there unconditionally shifts the last argument a replacer sees.
         // Fast-path 0 and 1 capture groups to avoid `match.slice(1)` + spread.
         const len = match.length
+        let result: unknown
         if (len === 1) {
           // A regexp with named capture groups always has at least one capture group (len >= 2)
-          return replacement(match[0], index, str)
+          result = replacement(match[0], index, str)
         }
-        if (len === 2) {
-          return match.groups === undefined
+        else if (len === 2) {
+          result = match.groups === undefined
             ? replacement(match[0], match[1], index, str)
             : replacement(match[0], match[1], index, str, match.groups)
         }
-        return match.groups === undefined
-          ? replacement(match[0], ...match.slice(1), index, str)
-          : replacement(match[0], ...match.slice(1), index, str, match.groups)
+        else {
+          result = match.groups === undefined
+            ? replacement(match[0], ...match.slice(1), index, str)
+            : replacement(match[0], ...match.slice(1), index, str, match.groups)
+        }
+        return toReplacementString(result)
       }
     }
     let unicode: boolean | undefined
@@ -1815,7 +1818,7 @@ export class MagicString {
       }
 
       if (typeof replacement === 'function') {
-        replacement = replacement(string, index, original)
+        replacement = toReplacementString(replacement(string, index, original))
       }
       else {
         replacement = expandReplacement(replacement, string, index, original, [], undefined)
@@ -1841,7 +1844,9 @@ export class MagicString {
    * String replacement with RegExp or string.
    */
   replace(searchValue: string | RegExp, replacement: string | ReplacementFunction): this {
-    replacement = toReplacement(replacement)
+    if (typeof replacement !== 'function')
+      replacement = toReplacementString(replacement)
+
     if (typeof searchValue === 'string') {
       return this._replaceString(searchValue, replacement)
     }
@@ -1866,7 +1871,7 @@ export class MagicString {
 
         const _replacement
           = typeof replacement === 'function'
-            ? replacement('', index, original)
+            ? toReplacementString(replacement('', index, original))
             : expandReplacement(replacement, '', index, original, [], undefined)
         if (_replacement !== '')
           this.appendRight(index - this.offset, _replacement)
@@ -1886,7 +1891,7 @@ export class MagicString {
       const previous = original.slice(index, index + stringLength)
       const _replacement
         = typeof replacement === 'function'
-          ? replacement(previous, index, original)
+          ? toReplacementString(replacement(previous, index, original))
           : expandReplacement(replacement, previous, index, original, [], undefined)
       if (previous !== _replacement)
         this.overwrite(index - this.offset, index + stringLength - this.offset, _replacement)
@@ -1901,13 +1906,15 @@ export class MagicString {
    * Same as `s.replace`, but replace all matched strings instead of just one.
    */
   replaceAll(searchValue: string | RegExp, replacement: string | ReplacementFunction): this {
-    replacement = toReplacement(replacement)
-    if (typeof searchValue === 'string') {
-      return this._replaceAllString(searchValue, replacement)
+    if (typeof searchValue !== 'string' && !searchValue.global) {
+      throw new MagicStringError('replaceAll() requires a global RegExp')
     }
 
-    if (!searchValue.global) {
-      throw new MagicStringError('replaceAll() requires a global RegExp')
+    if (typeof replacement !== 'function')
+      replacement = toReplacementString(replacement)
+
+    if (typeof searchValue === 'string') {
+      return this._replaceAllString(searchValue, replacement)
     }
 
     return this._replaceRegexp(searchValue, replacement)

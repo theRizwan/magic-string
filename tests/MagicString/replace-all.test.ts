@@ -279,11 +279,46 @@ describe('magicString', () => {
       assert.equal(new MagicString('1 2 3').replaceAll(/\d/g, bump).toString(), '2 3 4')
       assert.equal(new MagicString('1 1').replaceAll('1', () => 0 as unknown as string).toString(), '0 0')
       assert.equal(new MagicString('ab').replaceAll('', () => 0 as unknown as string).toString(), 'ab'.replaceAll('', () => 0 as unknown as string))
+      assert.equal(new MagicString('a a').replaceAll('a', () => ({
+        toString: () => 'b',
+      }) as unknown as string).toString(), 'b b')
+      assert.equal(new MagicString('1.2 3.4').replaceAll(/(\d+)\.(\d+)/g, (_m, a, b) => (Number(a) + Number(b)) as unknown as string).toString(), '3 7')
     })
 
     it('converts a non-string replacement to a string, like String.prototype.replaceAll', () => {
       assert.equal(new MagicString('a1a1').replaceAll('1', 2 as unknown as string).toString(), 'a2a2')
       assert.equal(new MagicString('a1a1').replaceAll(/1/g, 2 as unknown as string).toString(), 'a2a2')
+      assert.equal(new MagicString('a1a1').replaceAll('1', null as unknown as string).toString(), 'anullanull')
+
+      let calls = 0
+      const replacement = {
+        toString() {
+          calls += 1
+          return 'X'
+        },
+      } as unknown as string
+      assert.equal(new MagicString('a1a1').replaceAll('1', replacement).toString(), 'aXaX')
+      assert.equal(calls, 1)
+    })
+
+    it('rejects Symbol replacements and replacer returns with TypeError, like String.prototype.replaceAll', () => {
+      const sym = Symbol('x') as unknown as string
+      assert.throws(() => new MagicString('a').replaceAll('a', sym), TypeError)
+      assert.throws(() => new MagicString('a').replaceAll(/a/g, sym), TypeError)
+      assert.throws(() => new MagicString('a').replaceAll('a', () => sym), TypeError)
+      assert.throws(() => new MagicString('a').replaceAll('', () => sym), TypeError)
+      assert.throws(() => new MagicString('a').replaceAll(/a/g, () => sym), TypeError)
+    })
+
+    it('validates non-global RegExp before coercing replacement', () => {
+      const sym = Symbol('x') as unknown as string
+      const throwing = {
+        toString() {
+          throw new Error('replacement')
+        },
+      } as unknown as string
+      assert.throws(() => new MagicString('a').replaceAll(/a/, sym), MagicStringError)
+      assert.throws(() => new MagicString('a').replaceAll(/a/, throwing), MagicStringError)
     })
   })
 })
